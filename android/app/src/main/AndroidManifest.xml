@@ -31,7 +31,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
-        android:label="@string/app_name"
+        android:label="Assimilis"
         android:usesCleartextTraffic="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
