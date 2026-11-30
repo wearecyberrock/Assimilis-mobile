@@ -49,14 +49,22 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > android/key.properties
           echo "Signing with the permanent release key."
-      - name: Build release APK (arm64)
+      - name: Build Assimilis Mobile APK (arm64)
         env:
           ASSIMILIS_ALLOW_DEBUG_RELEASE_SIGNING: "true"
-        run: flutter build apk --release --target-platform android-arm64
+        run: flutter build apk --release --flavor assimilis --target-platform android-arm64
+      - name: Build HES Mobile APK (arm64)
+        env:
+          ASSIMILIS_ALLOW_DEBUG_RELEASE_SIGNING: "true"
+        run: flutter build apk --release --flavor hes -t lib/hes_main.dart --target-platform android-arm64
       - name: Remove signing files
         if: always()
         run: rm -f android/key.properties "$RUNNER_TEMP/release.jks"
       - uses: actions/upload-artifact@v4
         with:
           name: assimilis-mobile-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-assimilis-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hes-mobile-apk
+          path: build/app/outputs/flutter-apk/app-hes-release.apk

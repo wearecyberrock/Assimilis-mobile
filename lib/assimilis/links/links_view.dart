@@ -41,6 +41,7 @@ class _LinksViewState extends State<LinksView> {
   void initState() {
     super.initState();
     for (final p in SharedProviders.all) {
+      if (p.isHermes) continue;
       _keys[p.id] = TextEditingController();
       _models[p.id] = TextEditingController();
     }
@@ -57,6 +58,7 @@ class _LinksViewState extends State<LinksView> {
     _gptModel = s.blob('chatgpt_model') ?? ChatGptAuth.models.first;
     final keys = await SharedProviders.load();
     for (final p in SharedProviders.all) {
+      if (p.isHermes) continue;
       _keys[p.id]!.text = keys[p.id]?['key'] ?? '';
       _models[p.id]!.text = keys[p.id]?['model'] ?? '';
     }
@@ -205,16 +207,27 @@ class _LinksViewState extends State<LinksView> {
                 Text(p.label, style: AssimilisBrand.body(14, w: FontWeight.w600)),
                 if (_default == p.id) ...[const SizedBox(width: 6), Text('DEFAULT', style: AssimilisBrand.label(9, color: AssimilisBrand.violetSoft))],
               ]),
-              TextField(controller: _keys[p.id], obscureText: true, decoration: const InputDecoration(labelText: 'API key')),
-              const SizedBox(height: 6),
-              TextField(controller: _models[p.id], decoration: InputDecoration(labelText: 'Model (default ${p.defaultModel})')),
+              if (p.isHermes)
+                Padding(
+                  padding: const EdgeInsets.only(left: 16, bottom: 4),
+                  child: Text('Uses the My Hermes connection above (all VPS/desktop models, including Antigravity & Claude).',
+                      style: AssimilisBrand.body(11, color: AssimilisBrand.muted)),
+                )
+              else ...[
+                TextField(controller: _keys[p.id], obscureText: true, decoration: const InputDecoration(labelText: 'API key')),
+                const SizedBox(height: 6),
+                TextField(controller: _models[p.id], decoration: InputDecoration(labelText: 'Model (default ${p.defaultModel})')),
+              ],
             ],
             const SizedBox(height: 12),
             FilledButton(
               onPressed: () async {
-                final keys = {
+                final keys = <String, Map<String, String>>{
                   for (final p in SharedProviders.all)
-                    if (_keys[p.id]!.text.trim().isNotEmpty) p.id: {'key': _keys[p.id]!.text.trim(), 'model': _models[p.id]!.text.trim()}
+                    if (!p.isHermes && _keys[p.id]!.text.trim().isNotEmpty)
+                      p.id: {'key': _keys[p.id]!.text.trim(), 'model': _models[p.id]!.text.trim()},
+                  if (_hUrl.text.trim().isNotEmpty)
+                    'hermes': {'url': _hUrl.text.trim(), 'password': _hPw.text, 'model': _hModel},
                 };
                 ProviderContainer? container;
                 try {

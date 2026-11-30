@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../hub/brand.dart';
 import '../../hub/hud.dart';
+import 'hes_alerts.dart';
 import 'hes_engine.dart';
 import 'hes_store.dart';
 
@@ -41,7 +42,10 @@ class _HesViewState extends State<HesView> {
     final s = await _store.state();
     final q = await _store.quests();
     final t = await _store.title();
-    if (mounted) setState(() { _s = s; _quests = q; _title = t; });
+    if (mounted) {
+      setState(() { _s = s; _quests = q; _title = t; });
+      await HesAlerts.instance.syncPings(context: context);
+    }
   }
 
   Future<void> _quickLog() async {

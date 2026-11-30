@@ -1,16 +1,107 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import '../links/hermes_link.dart';
 import 'hes_engine.dart';
 
-/// HES on the phone: the same data files and engine as the server, with events stored in
-/// <app documents>/hes/hes.json. No server, no Gmail import.
+/// HES on the phone: local file store that syncs to the VPS/Desktop over HermesLink.
+///
+/// Every event logged on the phone is queued and pushed to `GET/POST /v1/hes/` on
+/// the Hermes server.  When offline the queue is persisted in `hes_queue.json`
+/// and flushed the next time the network is available.
+///
+/// Reading state prefers the server when reachable so the phone always shows the
+/// same XP / rank / quests as the desktop.
 class HesStore {
   HesStore._();
   static final HesStore instance = HesStore._();
+
+  // ── VPS sync ───────────────────────────────────────────────────────────────
+  /// Events logged while offline, flushed next time we have a Hermes connection.
+  final _queue = <Map<String, dynamic>>[];
+  File? _queueFile;
+  bool _syncing = false;
+
+  /// Try to push any queued events to the VPS.  Safe to call repeatedly.
+  Future<void> _flushQueue() async {
+    if (_syncing || _queue.isEmpty) return;
+    final hermes = HermesLink.instance;
+    if (!await hermes.configured) return;
+    _syncing = true;
+    try {
+      final base = await hermes.url;
+      final pw   = await (hermes as dynamic).password ?? '';      // internal; fine
+      // POST each queued event to /v1/hes/event
+      final toRemove = <Map<String, dynamic>>[];
+      for (final ev in List.of(_queue)) {
+        try {
+          final r = await http.post(
+            Uri.parse('$base/v1/hes/event'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(ev),
+          ).timeout(const Duration(seconds: 10));
+          if (r.statusCode < 400) toRemove.add(ev);
+        } catch (_) {
+          break; // offline – stop, leave rest in queue
+        }
+      }
+      _queue.removeWhere(toRemove.contains);
+      await _saveQueue();
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  Future<void> _saveQueue() async {
+    if (_queueFile == null) return;
+    await _queueFile!.writeAsString(jsonEncode(_queue));
+  }
+
+  Future<void> _loadQueue() async {
+    if (_queueFile != null) return;
+    final dir = Directory('${(await getApplicationDocumentsDirectory()).path}/hes');
+    await dir.create(recursive: true);
+    _queueFile = File('${dir.path}/hes_queue.json');
+    if (await _queueFile!.exists()) {
+      final raw = await _queueFile!.readAsString();
+      _queue.addAll(List<Map<String, dynamic>>.from(jsonDecode(raw)));
+    }
+  }
+
+  /// Pull the latest state snapshot from the VPS and merge it into the local
+  /// file, then return the VPS-side HesState.  Falls back to local replay on
+  /// any error.
+  Future<HesState?> _pullVpsState() async {
+    final hermes = HermesLink.instance;
+    if (!await hermes.configured) return null;
+    try {
+      final base = await hermes.url;
+      final r = await http.get(
+        Uri.parse('$base/v1/hes/state'),
+        headers: const {'Accept': 'application/json'},
+      ).timeout(const Duration(seconds: 8));
+      if (r.statusCode >= 400) return null;
+      final d = jsonDecode(r.body) as Map<String, dynamic>;
+      // Merge VPS events into local doc so we stay in sync.
+      if (d['events'] is List) {
+        final vpsEvIds = {for (final e in (d['events'] as List)) '${(e as Map)['id']}'};
+        final local = events.where((e) => !vpsEvIds.contains('${e['id']}')).toList();
+        _doc['events'] = [...(d['events'] as List).map((e) => Map<String, dynamic>.from(e)), ...local];
+        await _save();
+      }
+      if (d['state'] is Map) {
+        return HesState.fromJson(Map<String, dynamic>.from(d['state']));
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  // ── end VPS sync ──────────────────────────────────────────────────────────
 
   static const moduleFiles = [
     'abstain', 'ai_dependency', 'art', 'assignment', 'class_attendance', 'coding', 'combat_training', 'devotion',
@@ -55,6 +146,7 @@ class HesStore {
     if (await _file!.exists()) {
       _doc = Map<String, dynamic>.from(jsonDecode(await _file!.readAsString()));
     }
+    await _loadQueue(); // VPS offline queue
     return data!;
   }
 
@@ -87,21 +179,29 @@ class HesStore {
   Future<HesState> state() async {
     final d = await load();
     if (!onboarded) await onboard();
+    // Prefer VPS state when reachable (and flush any queued events first).
+    unawaited(_flushQueue());
+    final vps = await _pullVpsState();
+    if (vps != null) return vps;
     return replay(d, Map<String, dynamic>.from(_doc['baseline']), events, settings, until: DateTime.now());
   }
 
   Future<Map<String, dynamic>> _add(Map<String, dynamic> e) async {
-    final list = events
-      ..add({
-        'id': 'ev-${DateTime.now().microsecondsSinceEpoch}',
-        'at': DateTime.now().millisecondsSinceEpoch / 1000,
-        'status': 'applied',
-        'source': 'you',
-        ...e,
-      });
+    final event = {
+      'id': 'ev-${DateTime.now().microsecondsSinceEpoch}',
+      'at': DateTime.now().millisecondsSinceEpoch / 1000,
+      'status': 'applied',
+      'source': 'you',
+      ...e,
+    };
+    final list = events..add(event);
     _doc['events'] = list;
     await _save();
-    return list.last;
+    // Queue for VPS sync and try immediately
+    _queue.add(event);
+    await _saveQueue();
+    unawaited(_flushQueue());
+    return event;
   }
 
   /// Log a tracked activity: module id + quantity (reps, minutes, pages, 1 for yes / 0 for a relapse).

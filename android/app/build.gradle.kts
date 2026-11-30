@@ -62,6 +62,20 @@ android {
         multiDexEnabled = true
     }
 
+    flavorDimensions += "app"
+    productFlavors {
+        create("assimilis") {
+            dimension = "app"
+            applicationId = "com.assimilis.mobile"
+            resValue("string", "app_name", "Assimilis")
+        }
+        create("hes") {
+            dimension = "app"
+            applicationId = "com.assimilis.hes"
+            resValue("string", "app_name", "HES")
+        }
+    }
+
 
     signingConfigs {
         if (hasReleaseKeystore) {

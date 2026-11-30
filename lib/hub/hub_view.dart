@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../assimilis/a2a/devices_view.dart';
-import '../assimilis/canvas/canvas_view.dart';
-import '../assimilis/hes/hes_store.dart';
-import '../assimilis/hes/hes_view.dart';
 import '../assimilis/links/links_view.dart';
 import '../assimilis/reach/reach_view.dart';
 import '../assimilis/reminders.dart';
@@ -33,7 +30,7 @@ class HubView extends StatefulWidget {
 
 class _HubViewState extends State<HubView> {
   final _core = GlobalKey<CoreViewState>();
-  String _rank = '–', _level = '–', _reminder = 'None set', _quests = 'No quests yet';
+  String _reminder = 'None set';
 
   @override
   void initState() {
@@ -52,18 +49,8 @@ class _HubViewState extends State<HubView> {
 
   Future<void> _status() async {
     try {
-      final s = await HesStore.instance.state();
-      _rank = s.rankName;
-      _level = 'LV ${s.level}';
-    } catch (_) {}
-    try {
       final r = await Reminders.instance.list();
       if (r.isNotEmpty) _reminder = '${r.first.title} · ${_when(r.first.at)}';
-    } catch (_) {}
-    try {
-      final q = await HesStore.instance.quests();
-      final done = q.where((x) => x['claimed'] == true).length;
-      if (q.isNotEmpty) _quests = 'Quests $done / ${q.length} today';
     } catch (_) {}
     if (mounted) setState(() {});
   }
@@ -105,23 +92,11 @@ class _HubViewState extends State<HubView> {
                 ]),
               ),
               const SizedBox(height: 18),
-              // Status strip
+              // Status strip: next reminder
               HudPanel(
                 padding: const EdgeInsets.all(12),
-                onTap: () => _go(const HesView()),
-                child: Row(children: [
-                  RankBadge(_rank, size: 48),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('HES · $_level', style: AssimilisBrand.label(11, color: AssimilisBrand.text)),
-                      const SizedBox(height: 6),
-                      _line(Icons.notifications_active_outlined, _reminder),
-                      const SizedBox(height: 3),
-                      _line(Icons.flag_outlined, _quests),
-                    ]),
-                  ),
-                ]),
+                onTap: () => _go(const RemindersView()),
+                child: _line(Icons.notifications_active_outlined, _reminder),
               ),
               const HudHeader('Assimilis'),
               GridView.count(
@@ -133,8 +108,6 @@ class _HubViewState extends State<HubView> {
                 childAspectRatio: 1.5,
                 children: [
                   _tile(Icons.graphic_eq_rounded, 'Talk to A', 'Talk hands-free', AssimilisBrand.magenta, const VoiceModeView()),
-                  _tile(Icons.draw_rounded, 'Canvas', 'Notes · maths · ink', AssimilisBrand.violet, const CanvasView()),
-                  _tile(Icons.military_tech_rounded, 'HES', 'Stats · quests', const Color(0xFFFFB300), const HesView()),
                   _tile(Icons.alarm_rounded, 'Reminders', 'Alarms · timers', AssimilisBrand.red, const RemindersView()),
                   _tile(Icons.travel_explore_rounded, 'Reach', 'Web · GitHub · YouTube', const Color(0xFF26C6DA), const ReachView()),
                   _tile(Icons.psychology_alt_rounded, 'Brains', 'Models · keys · links', AssimilisBrand.green, const LinksView()),

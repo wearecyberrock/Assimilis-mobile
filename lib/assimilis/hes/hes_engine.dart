@@ -139,6 +139,24 @@ class HesState {
   final List<Map<String, dynamic>> xpLog;
   HesState(this.stats, this.caps, this.assessed, this.level, this.xp, this.xpNext, this.xpTotal, this.ap, this.coins,
       this.powerValue, this.rankName, this.className, this.unlocked, this.xpLog);
+
+  /// Reconstruct from the JSON snapshot the VPS /v1/hes/state endpoint returns.
+  factory HesState.fromJson(Map<String, dynamic> d) => HesState(
+    Map<String, double>.from((d['stats'] as Map? ?? {}).map((k, v) => MapEntry('$k', (v as num).toDouble()))),
+    Map<String, double>.from((d['caps']  as Map? ?? {}).map((k, v) => MapEntry('$k', (v as num).toDouble()))),
+    List<String>.from(d['assessed'] ?? const []),
+    (d['level'] as num? ?? 1).toInt(),
+    (d['xp']    as num? ?? 0).toInt(),
+    (d['xp_next'] as num? ?? 100).toInt(),
+    (d['xp_total'] as num? ?? 0).toInt(),
+    (d['ap']    as num? ?? 0).toInt(),
+    (d['coins'] as num? ?? 0).toInt(),
+    (d['power_value'] as num? ?? 0).toDouble(),
+    '${d['rank_name'] ?? 'Iron I'}',
+    '${d['class_name'] ?? 'Wanderer'}',
+    List<String>.from(d['unlocked'] ?? const []),
+    List<Map<String, dynamic>>.from((d['xp_log'] ?? const []).map((e) => Map<String, dynamic>.from(e))),
+  );
 }
 
 /// Recompute everything from the baseline and the applied events. Pure and deterministic.
