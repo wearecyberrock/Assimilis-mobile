@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'canvas/notes_store.dart';
-import 'hes/hes_store.dart';
 import 'links/chatgpt_auth.dart';
 import 'links/hermes_link.dart';
 import 'links/shared_providers.dart';
@@ -10,8 +9,8 @@ import 'reminders.dart';
 import 'tools.dart';
 
 /// Builds the graph the web Core draws (assimilis-core.js `setGraph`) from what is on this phone:
-/// promises = reminders and HES quests, AI brains = linked brains and local models, memory = HES stats,
-/// tools = A's tools, records = HES trackers, canvas = Canvas pages, server = Hermes and nodes.
+/// promises = reminders, AI brains = linked brains and local models, tools = A's tools,
+/// canvas = Canvas pages, server = Hermes and nodes. (HES lives in its own app: wearecyberrock/hes-mobile.)
 class CoreGraph {
   static Future<Map<String, dynamic>> build() async {
     final rings = <String, List<Map<String, String>>>{
@@ -33,16 +32,6 @@ class CoreGraph {
       }
     } catch (_) {}
     try {
-      final hes = HesStore.instance;
-      for (final q in await hes.quests()) {
-        add('promises', 'quest-${q['key']}', '${q['title']}', 'HES quests');
-      }
-      for (final id in hes.activeModules) {
-        add('records', 'mod-$id', '${hes.data?.modules[id]?['name'] ?? id}', 'Trackers');
-      }
-    } catch (_) {}
-
-    try {
       if (await HermesLink.instance.configured) add('brains', 'brain-hermes', 'My Hermes', 'Linked');
       if (await ChatGptAuth.instance.signedIn) add('brains', 'brain-chatgpt', 'ChatGPT', 'Linked');
       final keys = await SharedProviders.load();
@@ -54,22 +43,9 @@ class CoreGraph {
       }
     } catch (_) {}
 
-    try {
-      final hes = HesStore.instance;
-      final s = await hes.state();
-      for (final b in hes.data!.branches) {
-        for (final st in (b['stats'] as List)) {
-          if (s.assessed.contains(st['id'])) add('memory', 'stat-${st['id']}', '${st['name']} ${s.stats[st['id']]?.toStringAsFixed(1)}', '${b['name']}');
-        }
-      }
-      memories.add({'store': 'hes', 'count': hes.events.length + 1});
-    } catch (_) {}
-
     for (final t in AssimilisTools.schemas) {
       final name = '${(t['function'] as Map)['name']}';
-      final group = name.startsWith('hes')
-          ? 'HES'
-          : RegExp(r'note|calc|deriv|integ').hasMatch(name)
+      final group = RegExp(r'note|calc|deriv|integ').hasMatch(name)
                   ? 'Canvas'
                   : RegExp(r'alarm|timer|remind').hasMatch(name)
                       ? 'Time'

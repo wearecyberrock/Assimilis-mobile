@@ -6,7 +6,6 @@ import '../phone_agent/services/ai_service.dart';
 import 'a2a/a2a.dart';
 import 'canvas/maths.dart';
 import 'canvas/notes_store.dart';
-import 'hes/hes_store.dart';
 import 'reach/agent_reach.dart';
 import 'reminders.dart';
 
@@ -39,9 +38,6 @@ class AssimilisTools {
     _fn('calculate', 'Evaluate a maths expression exactly (supports sqrt, sin, cos, tan, ln, log, ^, pi, e).', {'expression': _s}, ['expression']),
     _fn('derivative', 'Symbolic derivative with respect to x.', {'expression': _s}, ['expression']),
     _fn('integral', 'Numeric definite integral of f(x) from a to b.', {'expression': _s, 'a': _n, 'b': _n}, ['expression', 'a', 'b']),
-    _fn('hes_log', 'Log a HES activity in plain words, e.g. "30 pushups", "studied 45 min", "slept 7 h".', {'text': _s}, ['text']),
-    _fn('hes_status', 'HES level, rank, class, power, XP, coins and open quests.', {}),
-    _fn('hes_quests', 'Today\'s HES quests with progress.', {}),
     _fn('web_search', 'Search the web (Agent Reach / Exa).', {'query': _s}, ['query']),
     _fn('read_url', 'Read a web page, GitHub repo, YouTube video (captions) or Reddit thread as text.', {'url': _s}, ['url']),
     _fn('github', 'GitHub repo info + README ("owner/repo") or a repo search.', {'query': _s}, ['query']),
@@ -61,7 +57,6 @@ class AssimilisTools {
         'create_note' || 'append_note' => 'Writing to Canvas…',
         'search_notes' || 'read_note' => 'Checking your notes…',
         'calculate' || 'derivative' || 'integral' => 'Calculating…',
-        'hes_log' || 'hes_status' || 'hes_quests' => 'Updating HES…',
         'web_search' => 'Searching the web…',
         'read_url' || 'github' || 'reddit' || 'rss' => 'Reading…',
         'phone_task' => 'Working on your phone…',
@@ -127,14 +122,6 @@ class AssimilisTools {
           return 'd/dx ${a['expression']} = ${Maths.derive('${a['expression']}')}';
         case 'integral':
           return Maths.integrate('${a['expression']}', _num(a['a']).toDouble(), _num(a['b']).toDouble());
-        case 'hes_log':
-          return await HesStore.instance.quickLog('${a['text']}', source: 'jarvis') ??
-              'No HES tracker matched "${a['text']}".';
-        case 'hes_status':
-          return await HesStore.instance.status();
-        case 'hes_quests':
-          final q = await HesStore.instance.quests();
-          return q.map((x) => '${x['claimed'] == true ? '✔' : '•'} ${x['title']} (${x['done']}/${x['target']})').join('\n');
         case 'web_search':
           return await AgentReach.search('${a['query']}');
         case 'read_url':
@@ -194,10 +181,6 @@ class AssimilisTools {
     if (calc != null && RegExp(r'[\d)]').hasMatch(calc.group(1)!)) {
       final r = Maths.calc(calc.group(1)!.replaceAll('times', '*').replaceAll('plus', '+').replaceAll('minus', '-'));
       if (!r.startsWith('Could not')) return '${calc.group(1)} is $r.';
-    }
-    if (t.startsWith('hes status') || t == 'my stats') return HesStore.instance.status();
-    if (RegExp(r'^(i |log |did |just )').hasMatch(t)) {
-      return HesStore.instance.quickLog(text, source: 'jarvis');
     }
     return null;
   }

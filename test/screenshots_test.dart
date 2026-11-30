@@ -6,8 +6,6 @@ import 'dart:io';
 import 'package:assimilis_mobile/assimilis/canvas/canvas_view.dart';
 import 'package:assimilis_mobile/assimilis/canvas/notes_store.dart';
 import 'package:assimilis_mobile/assimilis/canvas/page_editor.dart';
-import 'package:assimilis_mobile/assimilis/hes/hes_store.dart';
-import 'package:assimilis_mobile/assimilis/hes/hes_view.dart';
 import 'package:assimilis_mobile/assimilis/links/links_view.dart';
 import 'package:assimilis_mobile/assimilis/reach/reach_view.dart';
 import 'package:assimilis_mobile/assimilis/reminders_view.dart';
@@ -107,24 +105,11 @@ void main() {
 
   testWidgets('seed data', (t) async {
     await t.runAsync(() async {
-      final h = HesStore.instance;
-      await h.state();
-      if (h.events.isEmpty) {
-        await h.quickLog('30 pushups');
-        await h.quickLog('25 situps');
-        await h.quickLog('studied 45 min');
-        await h.quickLog('slept 7 h');
-        final q = await h.quests();
-        for (final x in q) {
-          if ((x['done'] as double) >= (x['target'] as double)) await h.claim(x);
-        }
-      }
       await NotesStore.instance.load();
     });
   });
 
   testWidgets('hub', (t) => _shot(t, const HubView(), '01_hub'));
-  testWidgets('hes', (t) => _shot(t, const HesView(), '02_hes_status'));
   testWidgets('voice', (t) => _shot(t, const VoiceModeView(introduce: false), '03_voice_A'));
   testWidgets('canvas', (t) => _shot(t, const CanvasView(), '04_canvas'));
   testWidgets('page', (t) async {

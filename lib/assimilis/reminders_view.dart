@@ -183,9 +183,7 @@ class _RemindersViewState extends State<RemindersView> {
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 child: ListTile(
                   leading: Icon(
-                    r.source == 'hes'
-                        ? Icons.military_tech_rounded
-                        : Icons.notifications_active_rounded,
+                    Icons.notifications_active_rounded,
                     color: AssimilisBrand.violet,
                   ),
                   title: Text(

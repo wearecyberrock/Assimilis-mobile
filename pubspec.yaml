@@ -110,8 +110,6 @@ flutter:
     - assets/brand/
     - assets/workstation/icons/
     - assets/phone_agent/
-    - assets/hes/
-    - assets/hes/modules/
     - assets/core/
 
   # Assimilis brand fonts (SIL Open Font License; bundled so they work offline)
