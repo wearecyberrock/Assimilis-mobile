@@ -118,3 +118,15 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+.vps-core-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.vps-core-host > canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+

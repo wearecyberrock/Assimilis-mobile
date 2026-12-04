@@ -115,7 +115,7 @@ export const VpsCoreFace = forwardRef<VpsCoreHandle, Props>(function VpsCoreFace
 
   return (
     <div className="relative w-full overflow-hidden rounded-sm border border-cyan-400/20 bg-[#050810]">
-      <div ref={hostRef} style={{ height }} className="w-full" />
+      <div ref={hostRef} style={{ height }} className="vps-core-host w-full" />
       <div className="pointer-events-none absolute inset-x-0 top-2 flex items-center justify-between px-3">
         <span className="font-mono-num text-[10px] tracking-[0.2em] text-cyan-300/80 uppercase">
           [ ASSIMILIS CORE // {coreState.toUpperCase()} ]
