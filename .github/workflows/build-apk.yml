@@ -1,4 +1,4 @@
-name: Build HES (Assimilis Mobile) APK
+name: Build Assimilis Mobile APK
 
 on:
   push:
@@ -10,21 +10,29 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
-      - run: npm ci
-      - run: npm test
-      - run: npm run cap:sync
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install a modern glslc for llama.cpp Vulkan shaders
+        # The NDK's glslc is too old for ggml-vulkan's cooperative-matrix
+        # shaders; the llama plugin's CMake looks for glslc in /usr/local/bin.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y glslc
+          sudo ln -sf "$(command -v glslc)" /usr/local/bin/glslc
+          glslc --version
+      - run: flutter pub get
       - name: Release signing (permanent key from repository secrets)
+        # With the secrets set, every build is signed with the same key, so updates install over the old app.
+        # Without them, the build falls back to a throwaway debug key (uninstall needed between builds).
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -32,7 +40,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then
-            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: building with debug key."
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: building with a throwaway debug key."
             exit 0
           fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
@@ -42,23 +50,25 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "keyPassword=$KEY_PASSWORD"
           } > android/key.properties
-      - name: Build release APK
-        working-directory: android
-        run: ./gradlew assembleRelease
+          echo "Signing with the permanent release key."
+      - name: Build release APK (arm64)
+        env:
+          ASSIMILIS_ALLOW_DEBUG_RELEASE_SIGNING: "true"
+        run: flutter build apk --release --target-platform android-arm64
       - name: Remove signing files
         if: always()
         run: rm -f android/key.properties "$RUNNER_TEMP/release.jks"
       - uses: actions/upload-artifact@v4
         with:
           name: assimilis-mobile-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: build/app/outputs/flutter-apk/app-release.apk
       - name: Publish release (main only; agentsar serves the newest)
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           APK="assimilis-mobile-${{ github.run_number }}-arm64.apk"
-          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          cp build/app/outputs/flutter-apk/app-release.apk "$APK"
           gh release create "build-${{ github.run_number }}" "$APK" --target "$GITHUB_SHA" --latest \
-            --title "HES (Assimilis Mobile) build ${{ github.run_number }}" \
-            --notes "Standalone React + Capacitor Android APK built from $GITHUB_SHA."
+            --title "3MA (3 Mobile Agents) build ${{ github.run_number }}" \
+            --notes "3MA (PrivateLM + PocketStrike + PrivateAgent + Shared Models + A2A) arm64 APK built from $GITHUB_SHA."

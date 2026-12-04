@@ -1,23 +1,12 @@
-# HES (Assimilis Mobile V3)
+# 3MA — 3 Mobile Agents
 
-100% standalone, offline-first **Human Efficiency System** Android app built with **React + Vite + Tailwind + Framer Motion + Capacitor + Native Android Accessibility/Overlay Services**, powered by the **VPS Assimilis Core + 1,200-particle murmuration face**.
+Focused Android agent suite unifying **3 Mobile Agents**, one **Shared Model Library & RAM Cluster**, a **Local OpenAI Server**, and **A2A / Assimilis V2 Networking**:
 
-- **App Name:** `HES` (`com.assimilis.mobile`)
-- **Zero Webserver Dependency:** Entire React Manhwa HUD and deterministic HES engine run locally inside the APK.
-- **VPS Core & Particle Face:** Bundles `assimilis-core.js`, `assimilis-eye.js`, and `assimilis-logo-live.js` directly from `Elevedenbot`, reacting to listening/thinking/speaking states, quest clears, level-ups, and urgent alerts.
-- **Modular AI-Editable Addons:** Built-in Gym Split, Calorie/Macro Watch, Deep Work Dungeon, and Skincare/Looksmaxing addons — plus an **AI Addon Forge** where the brain creates and mounts new JSON addons live.
-- **Multimodal Camera & Voice:** Snap food plates for instant calorie/macro tracking or receipts, speak hands-free with **Fish Audio Jarvis (`s3-pro` + `reference_id`)** and 3 switchable voice personalities (Solo Leveling, ORV Constellation, Jarvis Tactical Coach).
-- **Full Native Android Phone Control & Restrictions:**
-  - `HesPhoneControlService` (`AccessibilityService`): UI-tree inspection, tap, swipe, click text, input text, app launch, HOME/BACK/RECENTS, and live foreground app monitoring.
-  - `SystemOverlayManager` (`SYSTEM_ALERT_WINDOW`): Native floating Manhwa `[ SYSTEM ]` lock windows rendered over distracting apps (Instagram, TikTok, YouTube) until Daily Quests are cleared.
-  - `UsageStatsManager` passive screen-time tracking + On-Device Privacy Vault (progress photos stay strictly local).
-- **Assimilis Sharing:** Pushes structured JSON + Obsidian Markdown (`HES_STATE.md`) + compressed WebP/JPEG meal images to Assimilis VPS/Desktop on demand, plus exports `.ics`, Anki `.csv`, `.md`, and `.json`.
+1. **PrivateLM** — On-device GGUF inference (llama.cpp), local image generation, and shared model storage.
+2. **PocketStrike** — Multi-step ReAct AI workstation with MCP servers, tools, cloud & shared local/Assimilis models.
+3. **PrivateAgent** — Android Accessibility screen automation agent with skill memory and safety gate.
 
-## Build & Test
-
-```bash
-npm install
-npm test
-npm run cap:sync
-cd android && ./gradlew assembleRelease
-```
+### Model Sharing & Agent Connections
+- **Models & Links:** Connect to your **Assimilis V2** server/desktop, ChatGPT, or API keys — shared automatically across all 3 agents.
+- **A2A Agent Network:** Discover and connect to Assimilis and other 3MA devices over Wi-Fi/Tailscale to share models (`generate`) and delegate phone tasks (`phone_task`).
+- **RAM Cluster & Local OpenAI Server:** Pool RAM across devices to run larger GGUF models, or expose this phone's loaded model as an OpenAI-compatible API so Assimilis or external agents can use it.
